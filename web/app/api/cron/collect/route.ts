@@ -34,7 +34,8 @@ export async function handle(request: Request, slotParam: string | null) {
   if (!slot) return NextResponse.json({ ok: false, error: "slot 无效" }, { status: 400 });
   if (!isSlotActive(setting.cronTimesPerDay, slot)) return NextResponse.json({ ok: true, skipped: true, message: `时段 ${slot} 未启用（每天 ${setting.cronTimesPerDay} 次）` });
   try {
-    const r = await runCollection("cron");
+    // 后台固定了目标分类就采它（不可用时服务层回退自动），否则自动
+    const r = await runCollection("cron", setting.collectTargetId ? { categoryId: setting.collectTargetId } : "auto");
     return NextResponse.json({ ok: r.status === "succeeded", runId: r.runId, found: r.found, created: r.created, skipped: r.skipped, failed: r.failed, message: r.message });
   } catch (e) {
     if (e instanceof DomainError) return NextResponse.json({ ok: false, error: e.message }, { status: 409 });

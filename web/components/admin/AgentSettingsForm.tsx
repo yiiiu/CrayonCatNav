@@ -106,7 +106,7 @@ export function AgentSettingsForm({ action, initial }: Props) {
               <span className={a.optLabel}>
                 开启定时采集
                 <HelpTip label="定时采集说明">
-                  按下面的次数定时采集（{initial.cron.schedule}），审核 Agent 在每次采集 1 小时后跑（{initial.cron.reviewSchedule}）。目标分类按「自动」规则选择，条数与来源同上。实际触发可能晚到 59 分钟；每日自动上架上限和花费上限对全天所有次数合计生效。
+                  按下面的次数定时采集（{initial.cron.schedule}），审核 Agent 在每次采集 1 小时后跑（{initial.cron.reviewSchedule}）。目标分类按右侧「采集」里保存的选择（固定分类或自动），条数与来源同上。实际触发可能晚到 59 分钟；每日自动上架上限和花费上限对全天所有次数合计生效。
                 </HelpTip>
               </span>
               {initial.cron.enabled && initial.cron.secretConfigured && (

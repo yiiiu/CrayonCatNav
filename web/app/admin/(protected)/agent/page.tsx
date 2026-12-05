@@ -14,7 +14,7 @@ import { getSettingsView } from "@/lib/domain/agent-settings.service";
 import { getCollectOverview } from "@/lib/domain/category-collect.service";
 import { BATCH_SIZE, countEnrichPending } from "@/lib/domain/enrich.service";
 import { EnrichButton } from "@/components/admin/EnrichButton";
-import { collectLinkAction, enrichBatchAction, runCollectAction, saveAgentSettingsAction, saveCollectConfigAction, suggestDescriptionAction, suggestTermsAction, testAgentConnectionAction } from "../actions";
+import { collectLinkAction, enrichBatchAction, runCollectAction, saveAgentSettingsAction, saveCollectConfigAction, saveCollectTargetAction, suggestDescriptionAction, suggestTermsAction, testAgentConnectionAction } from "../actions";
 
 export const metadata = { title: "采集 Agent" };
 
@@ -27,7 +27,7 @@ const statusLabels: Record<string, string> = { running: "运行中", succeeded: 
 const fmt = new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
 
 type Notes = {
-  target?: { slug: string; name: string; mode: "auto" | "manual"; snapshot?: { slug: string; total: number; collectable: boolean }[] };
+  target?: { slug: string; name: string; mode: "auto" | "manual"; fallback?: string; snapshot?: { slug: string; total: number; collectable: boolean }[] };
   sources?: { source: CandidateSource; fetched: number; error?: string }[];
   items?: string[];
 } | null;
@@ -56,6 +56,8 @@ export default async function AgentPage() {
             running={view.running}
             targets={overview.rows.map((r) => ({ id: r.id, name: r.name, total: r.published + r.pending, collectable: r.collectable }))}
             autoPickName={overview.autoPick?.name ?? null}
+            savedTarget={view.collectTargetId && overview.rows.some((r) => r.id === view.collectTargetId) ? view.collectTargetId : "auto"}
+            saveTarget={saveCollectTargetAction}
           />
           <Card>
             <h2 className={styles.cardTitle}>资源 AI 补全</h2>
@@ -103,6 +105,7 @@ export default async function AgentPage() {
                               {r.category?.name ?? notes?.target?.name ?? ""}
                               {!r.category ? "（已删除）" : ""}
                             </span>
+                            {notes?.target?.fallback && <span title={notes.target.fallback}>（固定分类不可用，已回退自动）</span>}
                           </>
                         )}
                       </span>

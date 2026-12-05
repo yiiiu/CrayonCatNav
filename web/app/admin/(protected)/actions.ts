@@ -9,7 +9,7 @@ import { cacheTags } from "@/lib/cache/tags";
 import { saveSettings, testConnection } from "@/lib/domain/agent-settings.service";
 import { convertCandidate, rejectCandidate } from "@/lib/domain/candidate.service";
 import { candidateReturnUrl, type CandidateFilter } from "@/lib/agent/candidate-return";
-import { saveCollectConfig } from "@/lib/domain/category-collect.service";
+import { saveCollectConfig, saveCollectTarget } from "@/lib/domain/category-collect.service";
 import { collectLink, runCollection, startCollection } from "@/lib/domain/collector.service";
 import { adoptSuggestion, reviewOneHeld, reviewPending, startReviewBatch, startReviewOne } from "@/lib/domain/review.service";
 import { enrichBatch, enrichOne } from "@/lib/domain/enrich.service";
@@ -186,6 +186,19 @@ export async function runCollectAction(_prev: ActionResult, fd: FormData): Promi
   });
   refresh(); // 页面显示「采集进行中」并开始自动刷新
   return { ok: true, message: "已开始采集（约 1–3 分钟），可以离开本页，结果见运行记录" };
+}
+
+/** 保存固定采集目标（"auto" = 自动）：手动采集默认选中它，定时采集也用它。 */
+export async function saveCollectTargetAction(target: string): Promise<ActionResult> {
+  await requireAdmin();
+  const id = target.slice(0, 64);
+  try {
+    const r = await saveCollectTarget(!id || id === "auto" ? null : id);
+    refresh();
+    return { ok: true, message: r.name ? `已固定为「${r.name}」，定时采集也只采这个分类` : "已改为自动：每次选资源最少的分类" };
+  } catch (e) {
+    return fromDomainError(e);
+  }
 }
 
 export async function collectLinkAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {

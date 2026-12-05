@@ -59,6 +59,8 @@ export type CollectTarget = Pick<CategoryCollectRow, "id" | "slug" | "name"> & {
   mode: "auto" | "manual";
   /** 选中时各分类的「已上架 + 待审核」快照（仅自动模式），记进运行记录 */
   snapshot?: { slug: string; total: number; collectable: boolean }[];
+  /** 定时采集的固定目标不可用、回退自动时的原因 */
+  fallback?: string;
 };
 
 /** 解析本次采集的目标分类：auto = 选资源最少且已配置的分类；否则为指定分类 id。 */
@@ -83,6 +85,18 @@ export async function resolveTarget(choice: "auto" | { categoryId: string }, glo
   if (!row.config.enabled) throw new DomainError(`「${row.name}」的采集已关闭`);
   if (row.active.length === 0) throw new DomainError(`「${row.name}」开启的来源在全局设置里都关着（或 Product Hunt 未配置 Token）`);
   return { id: row.id, slug: row.slug, name: row.name, config: row.config, active: row.active, mode: "manual" };
+}
+
+/** 保存固定采集目标：null = 自动。只校验分类存在；能否采集在运行时再判断（不可采集时定时任务回退自动）。 */
+export async function saveCollectTarget(categoryId: string | null) {
+  if (categoryId) {
+    const cat = await repo.findCategoryById(categoryId);
+    if (!cat) throw new DomainError("分类不存在或已删除，请刷新页面后重选");
+    await repo.updateSetting({ collectTargetId: cat.id });
+    return { name: cat.name };
+  }
+  await repo.updateSetting({ collectTargetId: null });
+  return { name: null };
 }
 
 export async function saveCollectConfig(categoryId: string, raw: unknown) {

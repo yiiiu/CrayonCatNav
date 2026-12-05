@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { Button, Card, Select } from "@/components/ui";
 import type { ActionResult } from "@/lib/domain/result";
 import styles from "./admin.module.css";
@@ -27,6 +27,8 @@ export function AgentRunPanel({
   running,
   targets,
   autoPickName,
+  savedTarget,
+  saveTarget,
 }: {
   run: Action1;
   test: Action0;
@@ -34,7 +36,22 @@ export function AgentRunPanel({
   running: boolean;
   targets: RunTargetOption[];
   autoPickName: string | null;
+  /** 已保存的固定目标（分类 id），"auto" 表示自动 */
+  savedTarget: string;
+  saveTarget: (target: string) => Promise<ActionResult>;
 }) {
+  const [target, setTarget] = useState(savedTarget);
+  const [saveState, setSaveState] = useState<ActionResult>({ ok: true });
+  const [saving, startSave] = useTransition();
+  const onTarget = (v: string) => {
+    const prev = target;
+    setTarget(v);
+    startSave(async () => {
+      const r = await saveTarget(v);
+      if (!r.ok) setTarget(prev); // 保存失败恢复原选择
+      setSaveState(r);
+    });
+  };
   const [runState, runAction, runPending] = useActionState(run, { ok: true } as ActionResult);
   const [testState, testAction, testPending] = useActionState(test, { ok: true } as ActionResult);
   const [linkState, linkAction, linkPending] = useActionState(link, { ok: true } as ActionResult);
@@ -44,13 +61,15 @@ export function AgentRunPanel({
     <>
       <Card>
         <h2 className={styles.cardTitle}>采集</h2>
-        <p className={styles.hint}>为一个目标分类采集：只跑该分类开启的来源 → 去重 → 模型整理 → 检查链接 → 进候选箱。不会自动上架。定时采集固定用自动模式。</p>
+        <p className={styles.hint}>为一个目标分类采集：只跑该分类开启的来源 → 去重 → 模型整理 → 检查链接 → 进候选箱。不会自动上架。目标分类选完即保存，定时采集也按它来；选「自动」则每次挑资源最少的分类。</p>
         <form id="agent-run" action={runAction} className={a.runTarget}>
           <label htmlFor="agent-target">目标分类</label>
           <Select
             id="agent-target"
             name="target"
-            defaultValue="auto"
+            value={target}
+            onValueChange={onTarget}
+            disabled={saving}
             options={[
               { value: "auto", label: `自动：选资源最少的分类${autoPickName ? `（当前为「${autoPickName}」）` : "（暂无可选分类）"}` },
               ...targets.map((t) => ({
@@ -61,6 +80,7 @@ export function AgentRunPanel({
               })),
             ]}
           />
+          {saving ? <span className={styles.hint}>保存中…</span> : <Feedback state={saveState} />}
         </form>
         <div className={a.runBtns} style={{ marginTop: 12 }}>
           {/* 提交上方的「目标分类」表单 */}

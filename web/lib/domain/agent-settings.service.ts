@@ -23,6 +23,8 @@ export async function getSettingsView() {
     srcAwesome: s.srcAwesome,
     srcHuggingface: s.srcHuggingface,
     srcProductHunt: s.srcProductHunt,
+    /** 固定采集目标分类 id；null = 自动 */
+    collectTargetId: s.collectTargetId,
     cron: {
       enabled: s.cronEnabled,
       timesPerDay: s.cronTimesPerDay,

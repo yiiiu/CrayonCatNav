@@ -288,6 +288,17 @@ export async function startCollection() {
   if (!(await repo.acquireLock(LOCK_TTL_MS))) throw new DomainError("已有采集正在进行，请等它结束后再试");
 }
 
+/** 定时采集用固定目标时，若该分类此刻不可采集（关了采集、来源全关等）则回退自动，并记下原因。 */
+async function resolveFor(trigger: "manual" | "cron" | "link", choice: TargetChoice, g: GlobalSources): Promise<CollectTarget> {
+  if (trigger !== "cron" || choice === "auto") return resolveTarget(choice, g);
+  try {
+    return await resolveTarget(choice, g);
+  } catch (e) {
+    if (!(e instanceof DomainError)) throw e;
+    return { ...(await resolveTarget("auto", g)), fallback: e.message };
+  }
+}
+
 async function withRun(
   trigger: "manual" | "cron" | "link",
   choice: TargetChoice | null,
@@ -308,7 +319,7 @@ async function withRun(
   try {
     await repo.failStaleRuns(new Date(startedAt - LOCK_TTL_MS));
     // 抢到锁之后再选目标分类，计数不会被并发采集打乱
-    const target = choice ? await resolveTarget(choice, globalSourcesOf(cfg)) : null;
+    const target = choice ? await resolveFor(trigger, choice, globalSourcesOf(cfg)) : null;
     runId = (await repo.createRun(trigger, target?.id ?? null)).id;
     const ctx = await buildContext(cfg, runId, target);
     const r = await body(ctx, startedAt);
@@ -338,11 +349,11 @@ async function withRun(
   }
 }
 
-/** 为目标分类采集一轮：手动可指定分类或自动；定时固定自动（选资源最少的已配置分类）。 */
+/** 为目标分类采集一轮：指定分类或自动（选资源最少的已配置分类）；定时采集用后台保存的固定目标，不可用时回退自动。 */
 export function runCollection(trigger: "manual" | "cron", choice: TargetChoice = "auto", lockHeld = false) {
-  return withRun(trigger, trigger === "cron" ? "auto" : choice, async (ctx, startedAt) => {
+  return withRun(trigger, choice, async (ctx, startedAt) => {
     const target = ctx.target!;
-    const targetNote = { slug: target.slug, name: target.name, mode: target.mode, ...(target.snapshot ? { snapshot: target.snapshot } : {}) };
+    const targetNote = { slug: target.slug, name: target.name, mode: target.mode, ...(target.snapshot ? { snapshot: target.snapshot } : {}), ...(target.fallback ? { fallback: target.fallback } : {}) };
     const { pools, notes: sourceNotes } = await gatherSources(ctx.cfg, target);
     const found = pools.reduce((n, p) => n + p.length, 0);
     if (sourceNotes.length === 0) {
