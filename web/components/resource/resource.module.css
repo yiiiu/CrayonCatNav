@@ -19,13 +19,18 @@
 .tile small, .mini small { font-size: 13px; font-weight: 700; color: var(--ink-2); }
 
 /* 资源卡片 */
-.cardLink { display: block; height: 100%; }
-.cardLink > div { height: 100%; }
+/* 整卡可点：标题链接的 ::after 铺满卡片；外链在其上方单独可点 */
+.cardLink { height: 100%; }
+.cardLink:has(.cardTitle:focus-visible) { outline: 3px solid var(--blue); outline-offset: 3px; }
 .cardTop { display: flex; align-items: center; gap: 12px; }
-.cardTop b { font-size: var(--fs-lg); font-weight: 900; overflow-wrap: anywhere; }
+.cardTitle { font-size: var(--fs-lg); font-weight: 900; color: var(--ink); overflow-wrap: anywhere; outline: none; }
+.cardTitle::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
 .cardSummary { margin: 12px 0 0; font-size: var(--fs-sm); line-height: 1.6; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
-.linkline { display: flex; gap: 14px; margin-top: 12px; font-size: 13px; font-weight: 800; color: #2b5fae; }
+.linkline { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 6px; width: fit-content; margin: 10px 0 0 -8px; font-size: 13px; font-weight: 800; }
+.linkline a { display: inline-flex; align-items: center; min-height: 32px; padding: 0 8px; color: #2b5fae; border-radius: var(--wob2); text-decoration: underline transparent 2px; text-underline-offset: 3px; transition: background-color 0.15s, text-decoration-color 0.15s; }
+.linkline a:hover { background: color-mix(in srgb, var(--blue) 14%, #fff); text-decoration-color: currentColor; }
+.linkline a:focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; }
 
 /* 工具卡 */
 .tool h3 { margin: 0 0 8px; font-size: 19px; font-weight: 900; }

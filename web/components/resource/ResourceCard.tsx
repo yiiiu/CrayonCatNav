@@ -16,7 +16,10 @@ export type ResourceCardView = {
   tags: { tag: { id: string; name: string } }[];
 };
 
-/** 资源卡片：整卡链接到详情页；外链只在详情页出现，避免嵌套链接。 */
+/**
+ * 资源卡片：标题链接用 ::after 铺满整卡（点卡片任意处进详情页），
+ * 官网 / GitHub 是独立外链、层级更高，点它们直接新标签打开，不嵌套链接。
+ */
 export function ResourceCard({ r, hideCategory = false }: { r: ResourceCardView; /** 已按分类筛选时不再重复显示分类 */ hideCategory?: boolean }) {
   const { title } = splitName(r.name);
   const tags = cardTags(
@@ -25,11 +28,12 @@ export function ResourceCard({ r, hideCategory = false }: { r: ResourceCardView;
     3,
   );
   return (
-    <Link href={`/resources/${r.slug}`} className={styles.cardLink}>
-      <Card interactive>
+    <Card interactive className={styles.cardLink}>
         <div className={styles.cardTop}>
           <ResourceLogo name={title} accentKey={r.category.slug + r.slug} iconUrl={r.iconUrl} githubUrl={r.githubUrl} websiteUrl={r.websiteUrl} />
-          <b title={title === r.name ? undefined : r.name}>{title}</b>
+          <Link href={`/resources/${r.slug}`} className={styles.cardTitle} title={title === r.name ? undefined : r.name}>
+            {title}
+          </Link>
         </div>
         <p className={styles.cardSummary}>{r.summary}</p>
         <div className={styles.tags}>
@@ -45,12 +49,19 @@ export function ResourceCard({ r, hideCategory = false }: { r: ResourceCardView;
           ))}
         </div>
         {(r.websiteUrl || r.githubUrl) && (
-          <div className={styles.linkline} aria-hidden="true">
-            {r.websiteUrl && <span>官网 ↗</span>}
-            {r.githubUrl && <span>GitHub ↗</span>}
+          <div className={styles.linkline}>
+            {r.websiteUrl && (
+              <a href={r.websiteUrl} target="_blank" rel="noopener noreferrer" aria-label={`${r.name} 官网（新标签页打开）`}>
+                官网 ↗
+              </a>
+            )}
+            {r.githubUrl && (
+              <a href={r.githubUrl} target="_blank" rel="noopener noreferrer" aria-label={`${r.name} GitHub（新标签页打开）`}>
+                GitHub ↗
+              </a>
+            )}
           </div>
         )}
-      </Card>
-    </Link>
+    </Card>
   );
 }
